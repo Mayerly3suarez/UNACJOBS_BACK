@@ -1,17 +1,25 @@
 const express = require("express");
+const {
+  createContract,
+  getContracts,
+  updateContract,
+  deleteContract
+} = require("../controllers/contractController.js");
+const auth = require("../middlewares/authMiddleware.js");
+const role = require("../middlewares/roleMiddleware.js");
+
 const router = express.Router();
-const contractCtrl = require("../controllers/contractController");
-const auth = require("../middlewares/authMiddleware");
-const role = require("../middlewares/roleMiddleware");
 
-// admin puede crear para cualquier userId, docente crea para si mismo
-router.post("/", auth, contractCtrl.createContract);
+// 📝 Crear contrato (admin puede crear para cualquier userId, docente solo para sí mismo)
+router.post("/", auth, createContract);
 
-// listar
-router.get("/", auth, contractCtrl.getContracts);
+// 📋 Listar contratos
+router.get("/", auth, getContracts);
 
-// update / delete (podrías añadir role('admin') si quieres restringir)
-router.put("/:id", auth, contractCtrl.updateContract);
-router.delete("/:id", auth, contractCtrl.deleteContract);
+// ✏️ Actualizar contrato
+router.put("/:id", auth, updateContract);
+
+// ❌ Eliminar contrato
+router.delete("/:id", auth, deleteContract);
 
 module.exports = router;

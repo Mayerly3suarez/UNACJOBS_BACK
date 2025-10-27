@@ -1,15 +1,16 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/db");
+// models/contractModel.js
+// 🔹 Modelo lógico para la tabla "Contratos" en Supabase
 
-const Contract = sequelize.define("Contract", {
-  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
-  tipo: { type: DataTypes.STRING, allowNull: false },
-  fechaInicio: { type: DataTypes.DATE, allowNull: false },
-  fechaFin: { type: DataTypes.DATE, allowNull: false },
-  activo: { type: DataTypes.BOOLEAN, defaultValue: true }
-}, {
-  tableName: "contracts",
-  timestamps: true
-});
+export const ContractModel = {
+  table: "Contratos",
 
-module.exports = Contract;
+  // Campos esperados en la tabla
+  fields: {
+    id: "id",
+    tipo: "tipo",
+    fechaInicio: "fechainicio",
+    fechaFin: "fechafin",
+    activo: "activo",
+    userId: "userid",
+  },
+};

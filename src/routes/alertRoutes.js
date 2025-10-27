@@ -1,9 +1,13 @@
 const express = require("express");
-const router = express.Router();
-const alertCtrl = require("../controllers/alertController");
-const auth = require("../middlewares/authMiddleware");
+const { getAlertsByUser, markAsRead } = require("../controllers/alertController.js");
+const auth = require("../middlewares/authMiddleware.js");
 
-router.get("/", auth, alertCtrl.getAlertsByUser);
-router.put("/:id/read", auth, alertCtrl.markAsRead);
+const router = express.Router();
+
+// Obtener alertas del usuario autenticado
+router.get("/", auth, getAlertsByUser);
+
+// Marcar una alerta como leída
+router.put("/:id/read", auth, markAsRead);
 
 module.exports = router;

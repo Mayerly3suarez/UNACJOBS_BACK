@@ -1,33 +1,58 @@
-const { Alert, Document, User } = require("../models");
+import { supabase } from "../config/supabaseClient.js";
 
-async function generarAlertasVencimiento(diasAntes = 15) {
-  // Busca documentos con fechaVencimiento dentro de diasAntes
-  const fechaLimite = new Date();
-  fechaLimite.setDate(fechaLimite.getDate() + diasAntes);
+export async function generarAlertasVencimiento(diasAntes = 15) {
+  try {
+    const fechaActual = new Date();
+    const fechaLimite = new Date();
+    fechaLimite.setDate(fechaActual.getDate() + diasAntes);
 
-  const documentos = await Document.findAll({
-    where: {
-      fechaVencimiento: { [require("sequelize").Op.lte]: fechaLimite },
-      estado: { [require("sequelize").Op.ne]: "completado" }
-    },
-    include: [{ model: User }]
-  });
+    // Obtener documentos con fecha de vencimiento próxima
+    const { data: documentos, error: docError } = await supabase
+      .from("Documentos")
+      .select("id, nombre_documento, fecha_vencimiento, candidato, estado")
+      .lte("fecha_vencimiento", fechaLimite.toISOString())
+      .neq("estado", "completado");
 
-  const alerts = [];
-  for (const doc of documentos) {
-    const mensaje = `El documento "${doc.nombre}" del usuario ${doc.User ? doc.User.nombre : "N/A"} vence el ${doc.fechaVencimiento?.toLocaleDateString()}`;
-    const alert = await Alert.create({
-      mensaje,
-      fechaAlerta: new Date(),
-      userId: doc.userId,
-      documentId: doc.id
-    });
-    alerts.push(alert);
-    // opcional: enviar correo con sendEmail
+    if (docError) throw docError;
+    if (!documentos || documentos.length === 0) return [];
+
+    const alerts = [];
+
+    for (const doc of documentos) {
+      // Obtener nombre del usuario (opcional)
+      const { data: usuario, error: userError } = await supabase
+        .from("Usuarios")
+        .select("nombre")
+        .eq("id", doc.candidato)
+        .maybeSingle();
+
+      if (userError) throw userError;
+
+      const mensaje = `El documento "${doc.nombre_documento}" del usuario ${
+        usuario?.nombre || "N/A"
+      } vence el ${new Date(doc.fecha_vencimiento).toLocaleDateString()}`;
+
+      // Crear alerta
+      const { data: alerta, error: alertError } = await supabase
+        .from("Alertas")
+        .insert([
+          {
+            mensaje,
+            fechaalerta: new Date().toISOString(),
+            userid: doc.candidato,
+            documentoid: doc.id,
+          },
+        ])
+        .select()
+        .single();
+
+      if (alertError) throw alertError;
+      alerts.push(alerta);
+    }
+
+    return alerts;
+  } catch (err) {
+    console.error("Error generando alertas:", err);
+    throw err;
   }
-  return alerts;
 }
-
-module.exports = {
-  generarAlertasVencimiento
-};

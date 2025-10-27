@@ -1,16 +1,17 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/db");
+// models/userModel.js
+// 🔹 Modelo lógico para la tabla "users" en Supabase
 
-const User = sequelize.define("User", {
-  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
-  nombre: { type: DataTypes.STRING, allowNull: false },
-  apellido: { type: DataTypes.STRING, allowNull: true },
-  email: { type: DataTypes.STRING, allowNull: false, unique: true },
-  password: { type: DataTypes.STRING, allowNull: false },
-  rol: { type: DataTypes.ENUM("docente", "admin"), defaultValue: "docente" }
-}, {
-  tableName: "users",
-  timestamps: true
-});
+export const UserModel = {
+  table: "users", // Nombre de la tabla
 
-module.exports = User;
+  fields: {
+    id: "id",
+    nombre: "nombre",
+    apellido: "apellido",
+    email: "email",
+    password: "password",
+    rol: "rol",
+    createdAt: "created_at",
+    updatedAt: "updated_at",
+  },
+};

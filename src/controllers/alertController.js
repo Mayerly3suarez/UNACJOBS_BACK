@@ -1,9 +1,17 @@
-const { Alert } = require("../models");
+// controllers/alertController.js
+const { supabase } = require("../config/db.js");
 
 exports.getAlertsByUser = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const alerts = await Alert.findAll({ where: { userId } });
+
+    const { data: alerts, error } = await supabase
+      .from("Alertas")
+      .select("*")
+      .eq("userid", userId);
+
+    if (error) throw error;
+
     res.json(alerts);
   } catch (err) {
     next(err);
@@ -12,12 +20,35 @@ exports.getAlertsByUser = async (req, res, next) => {
 
 exports.markAsRead = async (req, res, next) => {
   try {
-    const alert = await Alert.findByPk(req.params.id);
-    if (!alert) return res.status(404).json({ error: "Alerta no encontrada" });
-    if (alert.userId !== req.user.id && req.user.rol !== "admin") return res.status(403).json({ error: "No autorizado" });
+    const alertId = req.params.id;
+    const userId = req.user.id;
 
-    await alert.update({ leido: true });
-    res.json({ message: "Alerta marcada como leída", alert });
+    // Verificar si la alerta existe
+    const { data: alert, error: fetchError } = await supabase
+      .from("Alertas")
+      .select("*")
+      .eq("id", alertId)
+      .single();
+
+    if (fetchError && fetchError.code !== "PGRST116") throw fetchError;
+    if (!alert) return res.status(404).json({ error: "Alerta no encontrada" });
+
+    // Verificar permisos
+    if (alert.userid !== userId && req.user.rol !== "admin") {
+      return res.status(403).json({ error: "No autorizado" });
+    }
+
+    // Actualizar estado a leído
+    const { data: updatedAlert, error: updateError } = await supabase
+      .from("Alertas")
+      .update({ leido: true })
+      .eq("id", alertId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
+
+    res.json({ message: "Alerta marcada como leída", alert: updatedAlert });
   } catch (err) {
     next(err);
   }

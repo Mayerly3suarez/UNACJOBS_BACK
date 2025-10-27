@@ -1,22 +1,21 @@
 const express = require("express");
+const {
+  createDocument,
+  getDocumentsByUser,
+  deleteDocument
+} = require("../controllers/documentscontroller.js");
+const auth = require("../middlewares/authMiddleware.js");
+const role = require("../middlewares/roleMiddleware.js");
+
 const router = express.Router();
-const docCtrl = require("../controllers/documentController");
-const auth = require("../middlewares/authMiddleware");
-const role = require("../middlewares/roleMiddleware");
 
-// crear documento (docente)
-router.post("/", auth, docCtrl.uploadMiddleware, docCtrl.createDocument);
+// 🔹 Solo usuarios autenticados pueden subir documentos
+router.post("/", auth, createDocument);
 
-// listar documentos del usuario o admin puede pasar userId en query
-router.get("/", auth, docCtrl.getDocumentsByUser);
+// 🔹 Solo admin o el mismo usuario puede ver sus documentos
+router.get("/", auth, role(["admin", "docente", "candidato"]), getDocumentsByUser);
 
-// obtener documento
-router.get("/:id", auth, docCtrl.getDocument);
-
-// actualizar (propietario o admin)
-router.put("/:id", auth, docCtrl.uploadMiddleware, docCtrl.updateDocument);
-
-// eliminar
-router.delete("/:id", auth, docCtrl.deleteDocument);
+// 🔹 Solo admin puede eliminar
+router.delete("/:id", auth, role("admin"), deleteDocument);
 
 module.exports = router;

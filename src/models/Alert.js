@@ -1,14 +1,15 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/db");
+// models/alertModel.js
+// 🔹 Modelo lógico para la tabla "Alertas" en Supabase
 
-const Alert = sequelize.define("Alert", {
-  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
-  mensaje: { type: DataTypes.STRING, allowNull: false },
-  leido: { type: DataTypes.BOOLEAN, defaultValue: false },
-  fechaAlerta: { type: DataTypes.DATE, allowNull: false }
-}, {
-  tableName: "alerts",
-  timestamps: true
-});
+export const AlertModel = {
+  table: "Alertas",
 
-module.exports = Alert;
+  // Campos esperados en la tabla
+  fields: {
+    id: "id",
+    mensaje: "mensaje",
+    leido: "leido",
+    fechaAlerta: "fechaalerta",
+    userId: "userid",
+  },
+};

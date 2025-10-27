@@ -1,40 +1,39 @@
 require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const { sequelize } = require("./models");
-const userRoutes = require("./routes/userRoutes");
-const documentRoutes = require("./routes/documentRoutes");
-const contractRoutes = require("./routes/contractRoutes");
-const alertRoutes = require("./routes/alertRoutes");
-const errorHandler = require("./middlewares/errorHandler");
-const { generarAlertasVencimiento } = require("./services/alertService");
+const { supabase } = require("./src/config/db");
+const app = require("./app");
 
-const app = express();
-app.use(cors());
-app.use(express.json());
-app.use("/uploads", express.static("uploads"));
+const PORT = process.env.PORT || 5500;
 
-// rutas
-app.use("/api/users", userRoutes);
-app.use("/api/documents", documentRoutes);
-app.use("/api/contracts", contractRoutes);
-app.use("/api/alerts", alertRoutes);
-
-// error handler
-app.use(errorHandler);
-
-// sincronizar db y arrancar
-const PORT = process.env.PORT || 4000;
-sequelize.sync({ alter: true }).then(async () => {
-  console.log("✅ DB sincronizada");
-  app.listen(PORT, () => console.log(`🚀 Server en puerto ${PORT}`));
-  // Opcional: generar alertas iniciales cuando arranque
+app.get("/api/test-connection", async (req, res) => {
   try {
-    const alerts = await generarAlertasVencimiento(15);
-    console.log("Alertas generadas: ", alerts.length);
-  } catch (e) {
-    console.error("Error generando alertas:", e.message);
+    
+    const { data, error } = await supabase.rpc('pg_tables');
+    
+    if (error) {
+      return res.json({ 
+        connected: true, 
+        message: "Conexión exitosa pero no se pudieron listar tablas",
+        supabaseUrl: process.env.SUPABASE_URL 
+      });
+    }
+    
+    res.json({ connected: true, message: "Conexión exitosa", tables: data });
+  } catch (error) {
+    res.status(500).json({ connected: false, error: error.message });
   }
-}).catch(err => {
-  console.error("Error sincronizando DB:", err);
+});
+
+// Ruta de prueba para conexión a tabla Usuarios
+app.get("/api/test-db", async (req, res) => {
+  try {
+    const { data, error } = await supabase.from("Usuarios").select("*").limit(1);
+    if (error) throw error;
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);
 });
